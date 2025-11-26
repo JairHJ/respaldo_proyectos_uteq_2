@@ -1,0 +1,363 @@
+{
+	"info": {
+		"name": "OAuth2 Microservices Tests",
+		"description": "Pruebas de autenticación OAuth2 con Authorization Server, MSA y MSB",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Obtener Token (Client Credentials)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Guardar el token automáticamente en variable de colección",
+							"if (pm.response.code === 200) {",
+							"    var jsonData = pm.response.json();",
+							"    pm.collectionVariables.set(\"access_token\", jsonData.access_token);",
+							"    console.log(\"Token guardado: \" + jsonData.access_token.substring(0, 50) + \"...\");",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "frontend",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "secret",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/x-www-form-urlencoded"
+					}
+				],
+				"body": {
+					"mode": "urlencoded",
+					"urlencoded": [
+						{
+							"key": "grant_type",
+							"value": "client_credentials",
+							"type": "text"
+						},
+						{
+							"key": "scope",
+							"value": "ms.read",
+							"type": "text"
+						}
+					]
+				},
+				"url": {
+					"raw": "http://localhost:9000/oauth2/token",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "9000",
+					"path": [
+						"oauth2",
+						"token"
+					]
+				},
+				"description": "Obtiene un token JWT del Authorization Server usando Client Credentials"
+			},
+			"response": []
+		},
+		{
+			"name": "2. MSB - Sin Token (401)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/msb/api/EntityB",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"msb",
+						"api",
+						"EntityB"
+					]
+				},
+				"description": "Intenta acceder a MSB sin token - debe devolver 401 Unauthorized"
+			},
+			"response": []
+		},
+		{
+			"name": "3. MSB - Con Token (200)",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{access_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/msb/api/EntityB",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"msb",
+						"api",
+						"EntityB"
+					]
+				},
+				"description": "Accede a MSB con token válido - debe devolver 200 con datos de EntityB enriquecidos con EntityA"
+			},
+			"response": []
+		},
+		{
+			"name": "4. MSB - EntityB por ID",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{access_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/msb/api/EntityB/1",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"msb",
+						"api",
+						"EntityB",
+						"1"
+					]
+				},
+				"description": "Obtiene un EntityB específico por ID con sus EntityA relacionados"
+			},
+			"response": []
+		},
+		{
+			"name": "5. MSA - Sin Token (401)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "[1, 2, 3]"
+				},
+				"url": {
+					"raw": "http://localhost:8080/msa/api/entitya/by-ids",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"msa",
+						"api",
+						"entitya",
+						"by-ids"
+					]
+				},
+				"description": "Intenta acceder a MSA sin token - debe devolver 401 Unauthorized"
+			},
+			"response": []
+		},
+		{
+			"name": "6. MSA - Con Token (200)",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{access_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "[1, 2, 3]"
+				},
+				"url": {
+					"raw": "http://localhost:8080/msa/api/entitya/by-ids",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"msa",
+						"api",
+						"entitya",
+						"by-ids"
+					]
+				},
+				"description": "Accede a MSA con token válido - debe devolver 200 con lista de EntityA"
+			},
+			"response": []
+		},
+		{
+			"name": "7. OIDC Configuration",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:9000/.well-known/openid-configuration",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "9000",
+					"path": [
+						".well-known",
+						"openid-configuration"
+					]
+				},
+				"description": "Obtiene la configuración OIDC del Authorization Server"
+			},
+			"response": []
+		},
+		{
+			"name": "8. JWK Set (Claves Públicas)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:9000/oauth2/jwks",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "9000",
+					"path": [
+						"oauth2",
+						"jwks"
+					]
+				},
+				"description": "Obtiene el JWK Set con las claves públicas para validar JWT"
+			},
+			"response": []
+		},
+		{
+			"name": "9. MSB Directo (sin Gateway) - Con Token",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{access_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8082/api/EntityB",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"api",
+						"EntityB"
+					]
+				},
+				"description": "Prueba acceso directo a MSB (bypass gateway) para verificar seguridad"
+			},
+			"response": []
+		},
+		{
+			"name": "10. MSA Directo (sin Gateway) - Con Token",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{access_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "[1, 2]"
+				},
+				"url": {
+					"raw": "http://localhost:8081/api/entitya/by-ids",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8081",
+					"path": [
+						"api",
+						"entitya",
+						"by-ids"
+					]
+				},
+				"description": "Prueba acceso directo a MSA (bypass gateway) para verificar seguridad"
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string"
+		}
+	]
+}
